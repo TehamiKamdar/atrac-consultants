@@ -19,7 +19,8 @@ $(document).ready(function(){
 
         const test = row.data('test').toString().toUpperCase();
 
-        if (test === 'CUSTOM') {
+        // Custom tests: Do not calculate automatically
+        if (!['IELTS', 'PTE', 'TOEFL'].includes(test)) {
             return;
         }
 

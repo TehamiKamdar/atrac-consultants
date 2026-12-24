@@ -252,7 +252,8 @@ class PdfController extends Controller
             'english_test' => ['nullable', 'array'],
             'english_test.*' => [
                 'required',
-                Rule::in(['IELTS', 'PTE', 'TOEFL', 'None']),
+                'string',
+                'max:100',
             ],
 
             // Education rows
@@ -289,7 +290,8 @@ class PdfController extends Controller
             'english_tests.*.id' => ['nullable', 'integer'],
             'english_tests.*.test_name' => [
                 'required',
-                Rule::in(['IELTS', 'PTE', 'TOEFL']),
+                'string',
+                'max:100',
             ],
             'english_tests.*.listening' => [
                 'nullable',

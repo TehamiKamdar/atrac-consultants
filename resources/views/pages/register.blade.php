@@ -157,6 +157,12 @@
 
                                 <div class="form-check">
                                     <input class="form-check-input english-test" type="checkbox" name="english_test[]"
+                                        value="Other" id="other">
+                                    <label class="form-check-label" for="other">Other</label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input english-test" type="checkbox" name="english_test[]"
                                         value="None" id="none" checked>
                                     <label class="form-check-label" for="none">None</label>
                                 </div>
@@ -213,6 +219,13 @@
             <div class="section">
                 <div class="section-title">
                     <span>English Test Details</span>
+                    <div>
+                        <button type="button" id="removeEnglishTest"
+                            style="display:none; background-color: #dc3545; color: white; border: none; cursor: pointer; padding: 2px 12px; font-size: 12px;">Cancel</button>
+                        <button type="button" id="addEnglishTest"
+                            style="background-color: #2BB673; color: white; border: none; cursor: pointer; padding: 2px 12px; font-size: 12px; display: none;">Add
+                            New English Test</button>
+                    </div>
                 </div>
                 <div class="table-responsive">
                     <table class="table" id="englishTestTable">
@@ -366,13 +379,67 @@
         $(document).ready(function () {
 
             // ENGLISH TEST CHECKBOX LOGIC
+
+            function reindexEnglishTests() {
+
+                $('#englishTestTable tbody tr').each(function(index) {
+
+                    $(this).attr('data-index', index);
+
+                    $(this).find('[name]').each(function() {
+
+                        let name = $(this).attr('name');
+
+                        if (name) {
+                            $(this).attr(
+                                'name',
+                                name.replace(/english_tests\[\d+\]/, `english_tests[${index}]`)
+                            );
+                        }
+
+                    });
+
+                });
+
+            }
+
+
             $('.english-test').on('change', function () {
 
                 let test = $(this).val();
 
                 if (test === 'None' && $(this).is(':checked')) {
+
                     $('.english-test').not(this).prop('checked', false);
+
                     $('#englishTestTable tbody').empty();
+
+                    $('#addEnglishTest').hide();
+
+                    $('#removeEnglishTest').hide();
+
+                    return;
+                }
+
+                if (test === 'Other' && $(this).is(':checked')) {
+
+                    $('#none').prop('checked', false);
+
+                    $('#addEnglishTest').show();
+
+                    return;
+                }
+
+                if (test === 'Other' && !$(this).is(':checked')) {
+
+                    $('#addEnglishTest').hide();
+
+                    $('#englishTestTable tbody tr[data-test="custom"]').remove();
+
+                    reindexEnglishTests();
+
+                    updateRemoveEnglishTestButton();
+
                     return;
                 }
 
@@ -386,49 +453,130 @@
 
                     if (existingRow.length === 0) {
 
-                        let index = $('#englishTestTable tbody tr').length;
-
                         let row = `
-                                <tr data-test="${test}" data-index="${index}">
-                                    <td>
-                                        ${test}
-                                        <input type="hidden" name="english_tests[${index}][test_name]" value="${test}">
-                                        <input type="hidden" name="english_tests[${index}][id]" value="">
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="listening" name="english_tests[${index}][listening]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="reading" name="english_tests[${index}][reading]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="speaking" name="english_tests[${index}][speaking]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="writing" name="english_tests[${index}][writing]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="score" name="english_tests[${index}][score]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" name="english_tests[${index}][test_date]" placeholder="Passing Year" required>
-                                    </td>
-                                </tr>
-                            `;
+                            <tr data-test="${test}">
+                                <td>
+                                    ${test}
+                                    <input type="hidden" name="english_tests[0][test_name]" value="${test}">
+                                    <input type="hidden" name="english_tests[0][id]" value="">
+                                </td>
+                                <td>
+                                    <input type="number" step="any" class="listening" name="english_tests[0][listening]" placeholder="Enter score" required>
+                                </td>
+                                <td>
+                                    <input type="number" step="any" class="reading" name="english_tests[0][reading]" placeholder="Enter score" required>
+                                </td>
+                                <td>
+                                    <input type="number" step="any" class="speaking" name="english_tests[0][speaking]" placeholder="Enter score" required>
+                                </td>
+                                <td>
+                                    <input type="number" step="any" class="writing" name="english_tests[0][writing]" placeholder="Enter score" required>
+                                </td>
+                                <td>
+                                    <input type="number" step="any" class="score" name="english_tests[0][score]" placeholder="Enter score" required>
+                                </td>
+                                <td>
+                                    <input type="number" name="english_tests[0][test_date]" placeholder="Passing Year" required>
+                                </td>
+                            </tr>
+                        `;
 
                         $('#englishTestTable tbody').append(row);
+
+                        reindexEnglishTests();
                     }
 
                 } else {
 
                     $('#englishTestTable tbody tr[data-test="' + test + '"]').remove();
 
+                    reindexEnglishTests();
+
                 }
 
             });
 
 
+            // ADD CUSTOM ENGLISH TEST
+
+            $('#addEnglishTest').on('click', function () {
+
+                let newRow = `
+                    <tr data-test="custom">
+                        <td>
+                            <input type="text"
+                                name="english_tests[0][test_name]"
+                                placeholder="Enter test name"
+                                required>
+
+                            <input type="hidden"
+                                name="english_tests[0][id]"
+                                value="">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="listening" name="english_tests[0][listening]" placeholder="Enter score" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="reading" name="english_tests[0][reading]" placeholder="Enter score" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="speaking" name="english_tests[0][speaking]" placeholder="Enter score" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="writing" name="english_tests[0][writing]" placeholder="Enter score" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="score" name="english_tests[0][score]" placeholder="Enter score" required>
+                        </td>
+                        <td>
+                            <input type="number" name="english_tests[0][test_date]" placeholder="Passing Year" required>
+                        </td>
+                    </tr>
+                `;
+
+                $('#englishTestTable tbody').append(newRow);
+
+                reindexEnglishTests();
+
+                updateRemoveEnglishTestButton();
+
+            });
+
+
+            // REMOVE CUSTOM ENGLISH TEST
+
+            $('#removeEnglishTest').on('click', function () {
+
+                let customRows = $('#englishTestTable tbody tr[data-test="custom"]');
+
+                if (customRows.length > 0) {
+                    customRows.last().remove();
+                }
+
+                reindexEnglishTests();
+
+                updateRemoveEnglishTestButton();
+
+            });
+
+
+            // UPDATE REMOVE BUTTON VISIBILITY
+
+            function updateRemoveEnglishTestButton() {
+
+                let customRows = $('#englishTestTable tbody tr[data-test="custom"]');
+
+                if (customRows.length > 0) {
+                    $('#removeEnglishTest').show();
+                } else {
+                    $('#removeEnglishTest').hide();
+                }
+
+            }
+
+
             // NEW EDUCATION ROW LOGIC
+
             $('#addEducation').on('click', function () {
 
                 let index = $('#educationTable tbody tr').length;
@@ -438,41 +586,43 @@
                 }
 
                 let newRow = `
-                        <tr data-index="${index}">
-                            <td>
-                                <input type="hidden" name="education[${index}][id]" value="">
+                    <tr data-index="${index}">
+                        <td>
+                            <input type="hidden" name="education[${index}][id]" value="">
 
-                                <input type="text" name="education[${index}][level]" placeholder="Education Level" required>
-                            </td>
-                            <td>
-                                <input type="text" name="education[${index}][institute]" placeholder="Institute Name" required>
-                            </td>
-                            <td>
-                                <input type="text" name="education[${index}][board]" placeholder="Board Name" required>
-                            </td>
-                            <td>
-                                <input type="text" name="education[${index}][subject]" placeholder="Subject" required>
-                            </td>
-                            <td>
-                                <input type="number" step="any" name="education[${index}][passing_year]" placeholder="Passing Year" required>
-                            </td>
-                            <td>
-                                <input type="number" step="any" class="obtained-marks" name="education[${index}][obtained_marks]" placeholder="Obtained Marks">
-                            </td>
-                            <td>
-                                <input type="number" step="any" class="total-marks" name="education[${index}][total_marks]" placeholder="Total Marks" >
-                            </td>
-                            <td>
-                                <input type="number" step="any" class="percentage-field" name="education[${index}][grade_or_cgpa]" placeholder="Grade or CGPA">
-                            </td>
-                        </tr>
-                    `;
+                            <input type="text" name="education[${index}][level]" placeholder="Education Level" required>
+                        </td>
+                        <td>
+                            <input type="text" name="education[${index}][institute]" placeholder="Institute Name" required>
+                        </td>
+                        <td>
+                            <input type="text" name="education[${index}][board]" placeholder="Board Name" required>
+                        </td>
+                        <td>
+                            <input type="text" name="education[${index}][subject]" placeholder="Subject" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" name="education[${index}][passing_year]" placeholder="Passing Year" required>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="obtained-marks" name="education[${index}][obtained_marks]" placeholder="Obtained Marks">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="total-marks" name="education[${index}][total_marks]" placeholder="Total Marks">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="percentage-field" name="education[${index}][grade_or_cgpa]" placeholder="Grade or CGPA">
+                        </td>
+                    </tr>
+                `;
 
                 $('#educationTable tbody').append(newRow);
 
             });
 
+
             $('#removeEducation').on('click', function () {
+
                 let rows = $('#educationTable tbody tr');
 
                 // Kam az kam ek row rehne do
@@ -483,6 +633,7 @@
                 if ($('#educationTable tbody tr').length <= 1) {
                     $('#removeEducation').hide();
                 }
+
             });
 
         });

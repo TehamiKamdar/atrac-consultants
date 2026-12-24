@@ -190,20 +190,26 @@
                             <div style="display: flex; gap: 8px; align-items: center;">
                                 <div class="form-check">
                                     <input class="form-check-input english-test" type="checkbox" name="english_test[]"
-                                        value="IELTS" id="ielts" {{ in_array('IELTS', $tests) ? 'checked disabled' : '' }}>
+                                        value="IELTS" id="ielts" {{ in_array('IELTS', $tests) ? 'checked' : '' }}>
                                     <label class="form-check-label" for="ielts">IELTS</label>
                                 </div>
 
                                 <div class="form-check">
                                     <input class="form-check-input english-test" type="checkbox" name="english_test[]"
-                                        value="PTE" id="pte" {{ in_array('PTE', $tests) ? 'checked disabled' : '' }}>
+                                        value="PTE" id="pte" {{ in_array('PTE', $tests) ? 'checked' : '' }}>
                                     <label class="form-check-label" for="pte">PTE</label>
                                 </div>
 
                                 <div class="form-check">
                                     <input class="form-check-input english-test" type="checkbox" name="english_test[]"
-                                        value="TOEFL" id="toefl" {{ in_array('TOEFL', $tests) ? 'checked disabled' : '' }}>
+                                        value="TOEFL" id="toefl" {{ in_array('TOEFL', $tests) ? 'checked' : '' }}>
                                     <label class="form-check-label" for="toefl">TOEFL</label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input english-test" type="checkbox" name="english_test[]"
+                                        value="Other" id="other" {{ in_array('Other', $tests) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="other">Other</label>
                                 </div>
 
                                 <div class="form-check">
@@ -283,6 +289,13 @@
             <div class="section">
                 <div class="section-title">
                     <span>English Test Details</span>
+                    <div>
+                        <button type="button" id="removeEnglishTest"
+                            style="display:none; background-color: #dc3545; color: white; border: none; cursor: pointer; padding: 2px 12px; font-size: 12px;">Cancel</button>
+                        <button type="button" id="addEnglishTest"
+                            style="background-color: #2BB673; color: white; border: none; cursor: pointer; padding: 2px 12px; font-size: 12px; {{ in_array('Other', $tests) ? 'display: inline-block;' : 'display: none;' }}">Add
+                            New English Test</button>
+                    </div>
                 </div>
 
                 <div class="table-responsive">
@@ -451,66 +464,200 @@
         });
 
         // ENGLISH TEST CHECKBOX LOGIC
-            $('.english-test').on('change', function () {
 
-                let test = $(this).val();
+        function reindexEnglishTests() {
 
-                if (test === 'None' && $(this).is(':checked')) {
-                    $('.english-test').not(this).prop('checked', false);
-                    $('#englishTestTable tbody').empty();
-                    return;
-                }
+            $('#englishTestTable tbody tr').each(function(index) {
 
-                if (test !== 'None' && $(this).is(':checked')) {
-                    $('#none').prop('checked', false);
-                }
+                $(this).attr('data-index', index);
 
-                if ($(this).is(':checked')) {
+                $(this).find('[name]').each(function() {
 
-                    let existingRow = $('#englishTestTable tbody tr[data-test="' + test + '"]');
+                    let name = $(this).attr('name');
 
-                    if (existingRow.length === 0) {
-
-                        let index = $('#englishTestTable tbody tr').length;
-
-                        let row = `
-                                <tr data-test="${test}" data-index="${index}">
-                                    <td>
-                                        ${test}
-                                        <input type="hidden" name="english_tests[${index}][test_name]" value="${test}">
-                                        <input type="hidden" name="english_tests[${index}][id]" value="">
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="listening" name="english_tests[${index}][listening]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="reading" name="english_tests[${index}][reading]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="speaking" name="english_tests[${index}][speaking]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="writing" name="english_tests[${index}][writing]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" class="score" name="english_tests[${index}][score]" placeholder="Enter score" required>
-                                    </td>
-                                    <td>
-                                        <input type="number" step="any" name="english_tests[${index}][test_date]" placeholder="Passing Year" required>
-                                    </td>
-                                </tr>
-                            `;
-
-                        $('#englishTestTable tbody').append(row);
+                    if (name) {
+                        $(this).attr(
+                            'name',
+                            name.replace(/english_tests\[\d+\]/, `english_tests[${index}]`)
+                        );
                     }
 
-                } else {
-
-                    $('#englishTestTable tbody tr[data-test="' + test + '"]').remove();
-
-                }
+                });
 
             });
+
+        }
+
+
+        $('.english-test').on('change', function () {
+
+            let test = $(this).val();
+
+            if (test === 'None' && $(this).is(':checked')) {
+
+                $('.english-test').not(this).prop('checked', false);
+
+                $('#englishTestTable tbody').empty();
+
+                $('#addEnglishTest').hide();
+
+                $('#removeEnglishTest').hide();
+
+                return;
+            }
+
+            if (test === 'Other' && $(this).is(':checked')) {
+
+                $('#none').prop('checked', false);
+
+                $('#addEnglishTest').show();
+
+                return;
+            }
+
+            if (test === 'Other' && !$(this).is(':checked')) {
+
+                $('#addEnglishTest').hide();
+
+                $('#englishTestTable tbody tr[data-test="custom"]').remove();
+
+                reindexEnglishTests();
+
+                updateRemoveEnglishTestButton();
+
+                return;
+            }
+
+            if (test !== 'None' && $(this).is(':checked')) {
+                $('#none').prop('checked', false);
+            }
+
+            if ($(this).is(':checked')) {
+
+                let existingRow = $('#englishTestTable tbody tr[data-test="' + test + '"]');
+
+                if (existingRow.length === 0) {
+
+                    let row = `
+                        <tr data-test="${test}">
+                            <td>
+                                ${test}
+                                <input type="hidden" name="english_tests[0][test_name]" value="${test}">
+                                <input type="hidden" name="english_tests[0][id]" value="">
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="listening" name="english_tests[0][listening]" placeholder="Enter score" required>
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="reading" name="english_tests[0][reading]" placeholder="Enter score" required>
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="speaking" name="english_tests[0][speaking]" placeholder="Enter score" required>
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="writing" name="english_tests[0][writing]" placeholder="Enter score" required>
+                            </td>
+                            <td>
+                                <input type="number" step="any" class="score" name="english_tests[0][score]" placeholder="Enter score" required>
+                            </td>
+                            <td>
+                                <input type="number" name="english_tests[0][test_date]" placeholder="Passing Year" required>
+                            </td>
+                        </tr>
+                    `;
+
+                    $('#englishTestTable tbody').append(row);
+
+                    reindexEnglishTests();
+                }
+
+            } else {
+
+                $('#englishTestTable tbody tr[data-test="' + test + '"]').remove();
+
+                reindexEnglishTests();
+
+            }
+
+        });
+
+
+        // ADD CUSTOM ENGLISH TEST
+
+        $('#addEnglishTest').on('click', function () {
+
+            let newRow = `
+                <tr data-test="custom">
+                    <td>
+                        <input type="text"
+                            name="english_tests[0][test_name]"
+                            placeholder="Enter test name"
+                            required>
+
+                        <input type="hidden"
+                            name="english_tests[0][id]"
+                            value="">
+                    </td>
+                    <td>
+                        <input type="number" step="any" class="listening" name="english_tests[0][listening]" placeholder="Enter score" required>
+                    </td>
+                    <td>
+                        <input type="number" step="any" class="reading" name="english_tests[0][reading]" placeholder="Enter score" required>
+                    </td>
+                    <td>
+                        <input type="number" step="any" class="speaking" name="english_tests[0][speaking]" placeholder="Enter score" required>
+                    </td>
+                    <td>
+                        <input type="number" step="any" class="writing" name="english_tests[0][writing]" placeholder="Enter score" required>
+                    </td>
+                    <td>
+                        <input type="number" step="any" class="score" name="english_tests[0][score]" placeholder="Enter score" required>
+                    </td>
+                    <td>
+                        <input type="number" name="english_tests[0][test_date]" placeholder="Passing Year" required>
+                    </td>
+                </tr>
+            `;
+
+            $('#englishTestTable tbody').append(newRow);
+
+            reindexEnglishTests();
+
+            updateRemoveEnglishTestButton();
+
+        });
+
+
+        // REMOVE CUSTOM ENGLISH TEST
+
+        $('#removeEnglishTest').on('click', function () {
+
+            let customRows = $('#englishTestTable tbody tr[data-test="custom"]');
+
+            if (customRows.length > 0) {
+                customRows.last().remove();
+            }
+
+            reindexEnglishTests();
+
+            updateRemoveEnglishTestButton();
+
+        });
+
+
+        // UPDATE REMOVE BUTTON VISIBILITY
+
+        function updateRemoveEnglishTestButton() {
+
+            let customRows = $('#englishTestTable tbody tr[data-test="custom"]');
+
+            if (customRows.length > 0) {
+                $('#removeEnglishTest').show();
+            } else {
+                $('#removeEnglishTest').hide();
+            }
+
+        }
 
 
         // NEW EDUCATION ROW LOGIC

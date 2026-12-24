@@ -18,7 +18,18 @@ $(document).ready(function(){
     function calculateEnglishAverage(row) {
 
         const test = row.data('test').toString().toUpperCase();
-        const maxScore = test === 'PTE' ? 100 : 10;
+
+        if (test === 'CUSTOM') {
+            return;
+        }
+
+        let maxScore = null;
+
+        if (test === 'PTE') {
+            maxScore = 100;
+        } else if (test === 'IELTS' || test === 'TOEFL') {
+            maxScore = 10;
+        }
 
         const selectors = [
             '.listening',
@@ -30,13 +41,19 @@ $(document).ready(function(){
         let total = 0;
         let allFilled = true;
 
-        // Har test ke score fields ki limit set karo
-        row.find('.listening, .reading, .speaking, .writing').attr({
+        let fields = row.find('.listening, .reading, .speaking, .writing');
+
+        fields.attr({
             min: 0,
-            max: maxScore,
             step: 'any',
-            placeholder: `Out of ${maxScore}`
+            placeholder: maxScore !== null ? `Out of ${maxScore}` : 'Enter score'
         });
+
+        if (maxScore !== null) {
+            fields.attr('max', maxScore);
+        } else {
+            fields.removeAttr('max');
+        }
 
         selectors.forEach(function(selector) {
 
@@ -50,7 +67,7 @@ $(document).ready(function(){
 
             const score = parseFloat(value);
 
-            if (isNaN(score) || score < 0 || score > maxScore) {
+            if (isNaN(score) || score < 0 || (maxScore !== null && score > maxScore)) {
                 allFilled = false;
                 return;
             }
